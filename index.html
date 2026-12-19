@@ -206,12 +206,13 @@ var QRSRC='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
 
 /* ---------- storage ---------- */
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-var DEF={cloud:'un4yemyj',preset:'photobooth_upload',folder:'',prefix:'',drive:'',pin:'',event:'',bright:'2',mirror:true,cam:'',countdown:3,reset:45,qr:true,qrpos:'right',maxprints:2,cooldown:45,printurl:'',layout:'3'};
+var DEF={cloud:'un4yemyj',preset:'photobooth_upload',folder:'',prefix:'',drive:'https://script.google.com/macros/s/AKfycbxcGAhn2ZKocuDWx9yoExxNolfku6-ShvTDVBsp2R5QbR9zVR2vQckkjkn7sDTSJsotdA/exec',pin:'',event:'',bright:'2',mirror:true,cam:'',countdown:3,reset:45,qr:true,qrpos:'right',maxprints:2,cooldown:45,printurl:'',layout:'3'};
 var S=Object.assign({},DEF),saved={};
 try{saved=JSON.parse(LS.get('pb_settings','{}'))||{}}catch(e){saved={}}
 Object.assign(S,saved);
 ['cloud','preset'].forEach(function(k){var v=LS.get(k,'');if(v&&saved[k]===undefined)S[k]=v});
 if(!S.drive&&LS.get('drive',''))S.drive=LS.get('drive','');
+if(!S.drive)S.drive=DEF.drive;
 function save(){LS.set('pb_settings',JSON.stringify(S))}
 
 var mem={kv:{},pending:{}};
