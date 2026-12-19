@@ -1,0 +1,14 @@
+{
+  "name": "Photo Booth",
+  "short_name": "Photo Booth",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#17121f",
+  "theme_color": "#17121f",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
