@@ -137,10 +137,14 @@ body>#printsheet{display:block!important;width:4in;height:6in}
   <label>Frame colour
     <select data-e="frame"><option value="white">White</option><option value="cream">Cream</option><option value="pink">Party pink</option><option value="black">Black</option></select>
   </label>
-  <label>Bottom design image
+  <label>Built-in design
+    <select data-e="style"><option value="">None (my own image, or plain text)</option><option value="balloons">Balloons</option><option value="greengold">Green and gold</option></select>
+  </label>
+  <p class="help">Built-in designs print the title and date typed above.</p>
+  <label>Or use my own bottom design image
     <input type="file" id="a_design" accept="image/*">
   </label>
-  <p class="help">Best size is 1200 x 560 pixels. When a design is set, it is used instead of the title and date.</p>
+  <p class="help">Best size is 1200 x 560 pixels. A custom image is used as it is, without the title and date. A built-in design takes priority if one is chosen.</p>
   <div id="a_dprev"></div>
   <button id="a_ddel" hidden>Remove design</button>
   <label>Add backgrounds (guests pick one)
@@ -201,6 +205,11 @@ var $=function(id){return document.getElementById(id)};
 var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
 var SW=1200,SH=1800,PAD=36,BOTTOM=1240;
 var FRAMES={white:{bg:'#ffffff',fg:'#222222'},cream:{bg:'#f6efe2',fg:'#3b2f1e'},pink:{bg:'#ff4f87',fg:'#ffffff'},black:{bg:'#111111',fg:'#ffffff'}};
+/* built-in bottom designs: the artwork has no text, the app prints the event title and date on top of it */
+var DESIGNS={
+  balloons:{src:'design-balloons.png',cx:570,ty:170,dy:318,maxW:600,tfont:'italic 700 {s}px Georgia,"Times New Roman",serif',tsize:84,tcolor:'#c2185b',dfont:'italic 400 {s}px Georgia,"Times New Roman",serif',dsize:50,dcolor:'#e0709a',caps:false},
+  greengold:{src:'design-greengold.png',cx:585,ty:262,dy:352,maxW:440,tfont:'400 {s}px "Snell Roundhand","Apple Chancery",Zapfino,Georgia,serif',tsize:104,tcolor:'#1b7048',dfont:'600 {s}px "Helvetica Neue",Arial,sans-serif',dsize:24,dcolor:'#1b7048',caps:true}
+};
 var MP='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/';
 var QRSRC='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
 
@@ -383,8 +392,48 @@ function fitLine(x,t,wt,size,maxW,cx,cy){
   while(x.measureText(t).width>maxW&&s>20){s-=2;x.font=wt+' '+s+'px '+fam}
   x.fillText(t,cx,cy);
 }
-function drawBottom(x,e,design,qr){
-  var h=SH-BOTTOM,fr=FRAMES[e.frame]||FRAMES.white;
+function fitFont(x,t,tpl,size,maxW,cx,cy){
+  var s=size;x.font=tpl.replace('{s}',s);
+  while(x.measureText(t).width>maxW&&s>20){s-=2;x.font=tpl.replace('{s}',s)}
+  x.fillText(t,cx,cy);
+}
+/* long titles: shrink a little, then split into two lines instead of becoming tiny */
+function fitTitle(x,t,tpl,size,maxW,cx,cy){
+  var min=Math.round(size*.62),s=size;x.font=tpl.replace('{s}',s);
+  while(x.measureText(t).width>maxW&&s>min){s-=2;x.font=tpl.replace('{s}',s)}
+  if(x.measureText(t).width<=maxW){x.fillText(t,cx,cy);return}
+  var w=t.split(' ');
+  if(w.length<2){fitFont(x,t,tpl,size,maxW,cx,cy);return}
+  var best=1,bd=1e9,i,a,b,m;
+  s=size;x.font=tpl.replace('{s}',s);
+  for(i=1;i<w.length;i++){a=w.slice(0,i).join(' ');b=w.slice(i).join(' ');m=Math.max(x.measureText(a).width,x.measureText(b).width);if(m<bd){bd=m;best=i}}
+  var l1=w.slice(0,best).join(' '),l2=w.slice(best).join(' ');
+  while(Math.max(x.measureText(l1).width,x.measureText(l2).width)>maxW&&s>20){s-=2;x.font=tpl.replace('{s}',s)}
+  var lh=s*1.05,top=cy-s*.3;
+  x.fillText(l1,cx,top-lh/2);x.fillText(l2,cx,top+lh/2);
+}
+function spacedText(x,t,tpl,size,sp,maxW,cx,cy){
+  var s=size,tot;
+  function measure(){x.font=tpl.replace('{s}',s);tot=0;for(var i=0;i<t.length;i++)tot+=x.measureText(t[i]).width+(i?sp:0)}
+  measure();while(tot>maxW&&s>14){s-=1;measure()}
+  var px=cx-tot/2;x.textAlign='left';
+  for(var i=0;i<t.length;i++){x.fillText(t[i],px,cy);px+=x.measureText(t[i]).width+sp}
+  x.textAlign='center';
+}
+function drawBottom(x,e,design,qr,art){
+  var h=SH-BOTTOM,fr=FRAMES[e.frame]||FRAMES.white,st=art&&DESIGNS[e.style];
+  if(st){
+    drawCover(x,art,0,BOTTOM,SW,h);
+    x.textAlign='center';x.textBaseline='middle';
+    var bt=(e.title||'').trim(),bd=(e.date||'').trim();
+    if(bt){x.fillStyle=st.tcolor;fitTitle(x,bt,st.tfont,st.tsize,st.maxW,st.cx,BOTTOM+st.ty)}
+    if(bd){
+      x.fillStyle=st.dcolor;
+      if(st.caps)spacedText(x,bd.toUpperCase(),st.dfont,st.dsize,5,st.maxW,st.cx,BOTTOM+st.dy);
+      else fitFont(x,bd,st.dfont,st.dsize,st.maxW,st.cx,BOTTOM+st.dy);
+    }
+    return;
+  }
   if(design){drawCover(x,design,0,BOTTOM,SW,h);return}
   x.fillStyle=fr.fg;x.textAlign='center';x.textBaseline='middle';
   var t=(e.title||'').trim(),d=(e.date||'').trim();
@@ -417,7 +466,8 @@ async function build(shots,n,bg,link){
     x.drawImage(cell,cs[i].x,cs[i].y);
   }
   var wantQR=!!(link&&S.qr&&window.QRCode);
-  drawBottom(x,e,await getImg(e.design),wantQR);
+  var art=(e.style&&DESIGNS[e.style])?await getImg(DESIGNS[e.style].src).catch(function(){return null}):null;
+  drawBottom(x,e,await getImg(e.design),wantQR,art);
   var qrOK=false;
   if(wantQR){try{qrOK=drawQR(x,link)}catch(err){qrOK=false}}
   return{canvas:c,bgFail:bgFail,qr:qrOK,data:c.toDataURL('image/jpeg',.92)};
@@ -627,7 +677,8 @@ function renderEvents(){
 }
 function renderDesign(){
   var e=ev(),box=$('a_dprev');box.textContent='';
-  if(e.design){var i=new Image();i.src=e.design;box.appendChild(i)}
+  var src=(e.style&&DESIGNS[e.style])?DESIGNS[e.style].src:e.design;
+  if(src){var i=new Image();i.src=src;box.appendChild(i)}
   $('a_ddel').hidden=!e.design;
 }
 function renderBgs(){
@@ -671,7 +722,7 @@ document.querySelectorAll('[data-k]').forEach(function(el){
   el.onchange=h;if(el.type==='text'||!el.type)el.oninput=h;
 });
 document.querySelectorAll('[data-e]').forEach(function(el){
-  var h=function(){ev()[el.dataset.e]=el.value;saveEvents()};
+  var h=function(){ev()[el.dataset.e]=el.value;saveEvents();if(el.dataset.e==='style')renderDesign()};
   el.onchange=h;if(el.tagName==='INPUT')el.oninput=h;
 });
 $('a_event').onchange=function(){S.event=this.value;save();fillAdmin();bgSel='';renderIdle()};

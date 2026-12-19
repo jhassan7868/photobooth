@@ -1,11 +1,14 @@
 /* Keeps the booth page and its helper libraries on the iPad so it still opens without internet. */
-var CACHE = 'photobooth-v1';
+var CACHE = 'photobooth-v2';
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      return c.addAll(['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png']);
+      /* add each file on its own so one missing file does not stop the rest */
+      return Promise.all(['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './design-balloons.png', './design-greengold.png'].map(function (u) {
+        return c.add(u).catch(function () {});
+      }));
     }).catch(function () {})
   );
 });
