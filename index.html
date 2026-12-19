@@ -2,220 +2,740 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Photo Booth">
+<meta name="theme-color" content="#17121f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Photo Booth</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#17121f;color:#fff;font:17px -apple-system,system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
-header{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;justify-content:center}
-select,input,button{font:inherit;border-radius:12px;border:1px solid #4a3d63;background:#2a2138;color:#fff;padding:10px 14px;max-width:100%}
-button{cursor:pointer}button:disabled{opacity:.4}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;background:#17121f;color:#fff;font:17px -apple-system,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+#app{height:100%;display:flex;flex-direction:column}
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}
+#stage{position:relative;overflow:hidden;border-radius:14px;background:#000}
+#stage video,#stage img{position:absolute;left:0;top:0;width:100%;height:100%}
+#stage video{object-fit:cover}
+#stage video.mirror{transform:scaleX(-1)}
+#stage img{object-fit:contain;background:#222}
+#count{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:34vmin;font-weight:800;text-shadow:0 4px 30px #000;pointer-events:none}
+#msg{position:absolute;left:10px;right:10px;bottom:10px;background:#000c;padding:8px 14px;border-radius:10px;text-align:center}
+#msg:empty{display:none}
+#flash{position:fixed;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+#status{text-align:center;font-size:12px;opacity:.55;min-height:16px}
+.ui{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+.row>*{margin:4px 6px}
+button,select,input{font:inherit;border-radius:12px;border:1px solid #4a3d63;background:#2a2138;color:#fff;padding:10px 14px;max-width:100%}
+button{cursor:pointer}
+button:disabled{opacity:.4}
 .big{background:#ff4f87;border:0;font-size:24px;font-weight:700;padding:16px 44px;border-radius:50px}
-main{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
-video,#result{max-width:100%;max-height:100%;border-radius:14px;object-fit:contain}
-video{width:100%;height:100%}video.mirror{transform:scaleX(-1)}
-#count{position:absolute;font-size:30vmin;font-weight:800;text-shadow:0 4px 30px #000;pointer-events:none}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-#msg{position:absolute;bottom:8px;background:#000c;padding:8px 14px;border-radius:10px;text-align:center}
-#msg:empty,[hidden]{display:none!important}
-footer{display:flex;gap:12px;justify-content:center;padding:14px 0}
-#share{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center}
-#qr{background:#fff;padding:20px;border-radius:12px}#qr:empty{display:none}
-footer{flex-wrap:wrap}
-@media print{@page{margin:8mm}body{background:#fff;display:block;height:auto;overflow:visible;padding:0}header,footer,#share,#flash,#msg,#count,video{display:none!important}main{display:block}#result{display:block;margin:auto;max-width:100%;max-height:250mm;border-radius:0;-webkit-print-color-adjust:exact}}
+.big.alt{background:#6a4fd8}
+.seg button{border-radius:50px;padding:10px 22px;margin:0 4px}
+.seg button.on{background:#ff4f87;border-color:#ff4f87;font-weight:700}
+#bgStrip{display:flex;overflow-x:auto;max-width:100%;padding:6px 2px;-webkit-overflow-scrolling:touch}
+#bgStrip button{flex:none;width:68px;height:88px;margin:0 6px;padding:0;border-radius:12px;border:3px solid transparent;background:#2a2138 center/cover no-repeat;font-size:12px;line-height:1.1}
+#bgStrip button.on{border-color:#ff4f87}
+#hot{position:fixed;left:0;top:0;width:72px;height:72px;z-index:40}
+#share{position:fixed;left:0;top:0;right:0;bottom:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:30}
+#share>*{margin:8px}
+#qr{background:#fff;padding:20px;border-radius:12px}
+#qr:empty{display:none}
+#pinbox{position:fixed;left:0;top:0;right:0;bottom:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:70}
+#pinbox .card{background:#221a30;padding:22px;border-radius:16px;text-align:center;width:280px}
+#pinbox .card>*{margin:8px 0;width:100%}
+#pinbox input{text-align:center;font-size:28px;letter-spacing:8px}
+#admin{position:fixed;left:0;top:0;right:0;bottom:0;background:#000d;overflow:auto;-webkit-overflow-scrolling:touch;z-index:60}
+#admin .pane{max-width:640px;margin:0 auto;background:#221a30;padding:16px 16px 60px;min-height:100%}
+#admin h2{font-size:22px}
+#admin h3{margin:22px 0 6px;font-size:16px;color:#ff8fb3;text-transform:uppercase;letter-spacing:.05em}
+#admin label{display:block;margin:10px 0;font-size:14px;opacity:.95}
+#admin label.chk{display:flex;align-items:center}
+#admin label.chk input{width:auto;margin:0 10px 0 0}
+#admin label input:not([type=checkbox]),#admin label select{display:block;width:100%;margin-top:4px}
+#admin .help{font-size:13px;opacity:.7;margin:4px 0}
+#admin .rowh{display:flex;justify-content:space-between;align-items:center}
+#admin .row{justify-content:flex-start}
+#admin .row>*{margin:4px 8px 4px 0}
+.bgrow{display:flex;align-items:center;margin:6px 0}
+.bgrow img{width:44px;height:58px;object-fit:cover;border-radius:6px;margin-right:10px}
+.bgrow input{flex:1;margin-right:8px}
+#a_dprev img{max-width:100%;max-height:120px;border-radius:8px;margin:6px 0}
+.note{font-size:13px;margin:6px 0;color:#ffd27a}
+#printsheet{display:none}
+@media print{
+@page{size:4in 6in;margin:0}
+html,body{position:static!important;background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;display:block!important}
+body>*{display:none!important}
+body>#printsheet{display:block!important;width:4in;height:6in}
+#printsheet img{display:block;width:4in;height:6in;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
-<header>
-  <select id="cam" aria-label="Camera"></select>
-  <select id="mode" aria-label="Layout"><option value="1">Single photo</option><option value="4">4-shot strip</option></select>
-  <select id="frame" aria-label="Frame"><option value="white">White frame</option><option value="pink">Party pink</option><option value="black">Black</option><option value="none">No frame</option></select>
-  <input id="caption" aria-label="Caption" placeholder="Caption, e.g. Party 2026" maxlength="40">
-  <button id="mirror">Mirror: on</button>
-  <button id="setup">QR setup</button>
-  <button id="drivesetup">Drive setup</button>
-</header>
-<main>
-  <video id="video" class="mirror" autoplay playsinline muted></video>
-  <img id="result" alt="Your photo" hidden>
-  <div id="count"></div>
-  <div id="msg">Starting camera…</div>
-</main>
-<p id="drive" role="status" style="text-align:center;font-size:14px;opacity:.8"></p>
-<footer>
-  <button class="big" id="shoot" disabled>Take photo</button>
-  <button class="big" id="save" hidden>Share / Save</button>
-  <button class="big" id="print" hidden>Print</button>
-  <button class="big" id="qrbtn" hidden>QR code</button>
-  <button id="again" hidden>New photo</button>
-  <button id="retry" hidden>Try camera again</button>
-</footer>
+<div id="app">
+  <main id="main">
+    <div id="stage">
+      <video id="video" class="mirror" autoplay playsinline muted></video>
+      <img id="result" alt="Your photo" hidden>
+      <div id="count"></div>
+      <div id="msg">Starting camera…</div>
+    </div>
+  </main>
+  <p id="status" role="status"></p>
+  <section id="idleUI" class="ui">
+    <div class="row seg" id="laySel">
+      <button data-n="1">1 photo</button>
+      <button data-n="3">3 photos</button>
+    </div>
+    <div id="bgStrip" hidden></div>
+    <div class="row">
+      <button class="big" id="shoot" disabled>Touch to start</button>
+      <button id="retry" hidden>Try camera again</button>
+    </div>
+  </section>
+  <section id="resultUI" class="ui" hidden>
+    <div class="row">
+      <button class="big" id="print">Print</button>
+      <button class="big alt" id="qrbtn">Get it on my phone</button>
+    </div>
+    <div class="row"><button id="again">New photo</button></div>
+  </section>
+</div>
+
+<div id="hot" aria-hidden="true"></div>
+
 <div id="share" role="dialog" aria-label="QR code" hidden>
   <p id="qrtext" role="status"></p>
   <div id="qr"></div>
   <button id="close">Close</button>
 </div>
-<div id="flash"></div>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-const video=$('video'),msg=$('msg');
-let stream,mirror=true,file,url,busy=false;
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
+<div id="pinbox" hidden>
+  <div class="card">
+    <p id="pintext"></p>
+    <input id="pininput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div class="row"><button id="pinok" class="big" style="font-size:18px;padding:10px 26px">OK</button><button id="pincancel">Cancel</button></div>
+  </div>
+</div>
+
+<div id="admin" hidden>
+ <div class="pane">
+  <div class="rowh"><h2>Booth settings</h2><button id="a_close" class="big" style="font-size:18px;padding:10px 26px">Done</button></div>
+
+  <h3>Event</h3>
+  <label>Active event <select id="a_event"></select></label>
+  <div class="row"><button id="a_new">New event</button><button id="a_ren">Rename</button><button id="a_del">Delete</button></div>
+  <label>Title printed at the bottom <input data-e="title" maxlength="60" placeholder="Anika &amp; Saqib's baby shower"></label>
+  <label>Date line <input data-e="date" maxlength="40" placeholder="December 6, 2026"></label>
+  <label>Frame colour
+    <select data-e="frame"><option value="white">White</option><option value="cream">Cream</option><option value="pink">Party pink</option><option value="black">Black</option></select>
+  </label>
+  <label>Bottom design image
+    <input type="file" id="a_design" accept="image/*">
+  </label>
+  <p class="help">Best size is 1200 x 560 pixels. When a design is set, it is used instead of the title and date.</p>
+  <div id="a_dprev"></div>
+  <button id="a_ddel" hidden>Remove design</button>
+  <label>Add backgrounds (guests pick one)
+    <input type="file" id="a_bgadd" accept="image/*" multiple>
+  </label>
+  <p class="help">Up to 8 per event. Portrait or landscape both work.</p>
+  <div id="a_bgs"></div>
+
+  <h3>Photos</h3>
+  <label>Default layout
+    <select data-k="layout"><option value="1">1 photo</option><option value="3">3 photos</option></select>
+  </label>
+  <label>Brightness boost
+    <select data-k="bright"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Strong</option></select>
+  </label>
+  <label>Countdown seconds <input type="number" data-k="countdown" min="1" max="9"></label>
+  <label>Back to start screen after (seconds idle) <input type="number" data-k="reset" min="10" max="300"></label>
+  <label class="chk"><input type="checkbox" data-k="mirror">Mirror the preview</label>
+  <label>Camera <select id="a_cam"></select></label>
+
+  <h3>QR code and printing</h3>
+  <label class="chk"><input type="checkbox" data-k="qr">Print a QR code on each photo</label>
+  <label>QR position
+    <select data-k="qrpos"><option value="right">Bottom right</option><option value="left">Bottom left</option></select>
+  </label>
+  <label>Prints allowed per photo (0 = no limit) <input type="number" data-k="maxprints" min="0" max="20"></label>
+  <label>Wait between prints (seconds) <input type="number" data-k="cooldown" min="0" max="300"></label>
+  <label>Print helper web address (optional) <input data-k="printurl" placeholder="https://..."></label>
+  <p class="help">Leave empty to use the normal iPad print window.</p>
+
+  <h3>Saving and sharing</h3>
+  <label>Cloudinary cloud name <input data-k="cloud"></label>
+  <label>Cloudinary unsigned preset <input data-k="preset"></label>
+  <label>Cloudinary folder (optional) <input data-k="folder"></label>
+  <label>Google Drive link (ends in /exec) <input data-k="drive" placeholder="https://script.google.com/.../exec"></label>
+  <div class="row"><button id="a_test">Test upload and QR link</button><button id="a_retry">Upload waiting photos now</button></div>
+  <p class="note" id="a_testout"></p>
+
+  <h3>Offline and full screen</h3>
+  <div class="row"><button id="a_prep">Get ready for offline use</button><button id="a_full">Full screen now</button></div>
+  <p class="note" id="a_prepout"></p>
+  <p class="help" id="a_state"></p>
+
+  <h3>Security</h3>
+  <div class="row"><button id="a_pin">Change PIN</button></div>
+  <p class="help">Open this menu by pressing and holding the top-left corner of the screen for 1 to 2 seconds.</p>
+ </div>
+</div>
+
+<div id="flash"></div>
+<div id="printsheet"><img id="printimg" alt=""></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+var SW=1200,SH=1800,PAD=36,BOTTOM=1240;
+var FRAMES={white:{bg:'#ffffff',fg:'#222222'},cream:{bg:'#f6efe2',fg:'#3b2f1e'},pink:{bg:'#ff4f87',fg:'#ffffff'},black:{bg:'#111111',fg:'#ffffff'}};
+var MP='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/';
+var QRSRC='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+
+/* ---------- storage ---------- */
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+var DEF={cloud:'un4yemyj',preset:'photobooth_upload',folder:'',prefix:'',drive:'',pin:'',event:'',bright:'2',mirror:true,cam:'',countdown:3,reset:45,qr:true,qrpos:'right',maxprints:2,cooldown:45,printurl:'',layout:'3'};
+var S=Object.assign({},DEF),saved={};
+try{saved=JSON.parse(LS.get('pb_settings','{}'))||{}}catch(e){saved={}}
+Object.assign(S,saved);
+['cloud','preset'].forEach(function(k){var v=LS.get(k,'');if(v&&saved[k]===undefined)S[k]=v});
+if(!S.drive&&LS.get('drive',''))S.drive=LS.get('drive','');
+function save(){LS.set('pb_settings',JSON.stringify(S))}
+
+var mem={kv:{},pending:{}};
+var idb=(function(){
+  var p=null;
+  function open(){
+    if(p)return p;
+    p=new Promise(function(ok,no){
+      if(!window.indexedDB)return no(new Error('no idb'));
+      var r=indexedDB.open('photobooth',1);
+      r.onupgradeneeded=function(){var d=r.result;d.createObjectStore('kv');d.createObjectStore('pending')};
+      r.onsuccess=function(){ok(r.result)};
+      r.onerror=function(){no(r.error)};
+    });
+    return p;
+  }
+  function run(store,mode,fn){
+    return open().then(function(d){return new Promise(function(ok,no){
+      var t=d.transaction(store,mode),q=fn(t.objectStore(store));
+      t.oncomplete=function(){ok(q&&q.result)};
+      t.onerror=t.onabort=function(){no(t.error)};
+    })});
+  }
+  return{
+    get:function(s,k){return run(s,'readonly',function(o){return o.get(k)}).then(function(v){return v===undefined?mem[s][k]:v}).catch(function(){return mem[s][k]})},
+    set:function(s,k,v){mem[s][k]=v;return run(s,'readwrite',function(o){return o.put(v,k)}).catch(function(){})},
+    del:function(s,k){delete mem[s][k];return run(s,'readwrite',function(o){return o.delete(k)}).catch(function(){})},
+    all:function(s){return run(s,'readonly',function(o){return o.getAll()}).then(function(v){return v||[]}).catch(function(){return Object.keys(mem[s]).map(function(k){return mem[s][k]})})}
+  };
+})();
+
+/* ---------- events (occasions) ---------- */
+var events=[];
+function newEvent(name){return{id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name,title:'',date:'',frame:'white',design:'',backs:[]}}
+function saveEvents(){return idb.set('kv','events',events)}
+function ev(){for(var i=0;i<events.length;i++)if(events[i].id===S.event)return events[i];return events[0]}
+async function loadEvents(){
+  try{events=(await idb.get('kv','events'))||[]}catch(e){events=[]}
+  if(!events.length){events=[newEvent('My event')];await saveEvents()}
+  if(!events.some(function(e){return e.id===S.event})){S.event=events[0].id;save()}
+}
+
+/* ---------- helpers ---------- */
+var imgMap=new Map();
+function loadImg(src){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no(new Error('image'))};i.src=src})}
+function getImg(d){if(!d)return Promise.resolve(null);if(!imgMap.has(d))imgMap.set(d,loadImg(d));return imgMap.get(d)}
+async function shrink(file,maxW,q,type){
+  var u=URL.createObjectURL(file);
+  try{
+    var i=await loadImg(u),r=Math.min(1,maxW/i.naturalWidth),c=document.createElement('canvas');
+    c.width=Math.round(i.naturalWidth*r);c.height=Math.round(i.naturalHeight*r);
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    return c.toDataURL(type,q);
+  }finally{URL.revokeObjectURL(u)}
+}
+function dataToBlob(d){
+  var p=d.split(','),bin=atob(p[1]),a=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return new Blob([a],{type:p[0].match(/:(.*?);/)[1]});
+}
+function tmo(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function drawCover(x,img,dx,dy,dw,dh){
+  var iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,s=Math.max(dw/iw,dh/ih),w=iw*s,h=ih*s;
+  x.save();x.beginPath();x.rect(dx,dy,dw,dh);x.clip();x.drawImage(img,dx+(dw-w)/2,dy+(dh-h)/2,w,h);x.restore();
+}
+function loadScript(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=ok;s.onerror=function(){no(new Error('Could not load '+src))};document.head.appendChild(s)})}
+var msgTimer=0;
+function say(t,ms){var m=$('msg');m.textContent=t;clearTimeout(msgTimer);if(ms)msgTimer=setTimeout(function(){if(m.textContent===t)m.textContent=''},ms)}
+
+/* ---------- layout ---------- */
+function cells(n){
+  var W=SW-PAD*2;
+  if(n===1)return[{x:PAD,y:PAD,w:W,h:1174}];
+  var gap=PAD,bigH=690,smallH=1210-(PAD+bigH+gap),sw=Math.floor((W-gap)/2);
+  return[{x:PAD,y:PAD,w:W,h:bigH},{x:PAD,y:PAD+bigH+gap,w:sw,h:smallH},{x:PAD+sw+gap,y:PAD+bigH+gap,w:sw,h:smallH}];
+}
+var ar=1.6;
+function fit(){
+  var m=$('main'),W=m.clientWidth,H=m.clientHeight-16,w=W,h=W/ar;
+  if(h>H){h=H;w=H*ar}
+  var s=$('stage').style;s.width=Math.max(10,Math.floor(w))+'px';s.height=Math.max(10,Math.floor(h))+'px';
+}
+function setAR(a){ar=a;fit()}
+addEventListener('resize',fit);
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('main'));
+
+/* ---------- camera ---------- */
+var video=$('video'),stream=null,busy=false,state='idle',layout=S.layout,bgSel='',sess=null,lastTouch=Date.now();
+function live(){var t=stream&&stream.getVideoTracks()[0];return !!t&&t.readyState==='live'}
+function gum(v){return navigator.mediaDevices.getUserMedia({audio:false,video:v})}
 async function start(id){
   $('shoot').disabled=true;$('retry').hidden=true;
-  if(!navigator.mediaDevices?.getUserMedia){msg.textContent='No camera access. Open this page from an https:// web address in Safari.';return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('No camera access. Open this page from an https:// web address in Safari.');return}
   try{
-    stream?.getTracks().forEach(t=>t.stop());
-    const size={width:{ideal:1920},height:{ideal:1080}};
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:id?{...size,deviceId:{exact:id}}:size});
-    const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-    if(!id){
-      const usb=cams.find(c=>/logi|usb|webcam|c9\d\d|brio/i.test(c.label));
+    if(stream)stream.getTracks().forEach(function(t){t.stop()});
+    var size={width:{ideal:1920},height:{ideal:1080},facingMode:'user'},want=id||S.cam;
+    if(want){
+      try{stream=await gum(Object.assign({},size,{deviceId:{exact:want}}))}
+      catch(e){if(id)throw e;stream=await gum(size)}
+    }else stream=await gum(size);
+    var cams=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='videoinput'});
+    if(!want){
+      var usb=cams.find(function(c){return /logi|usb|webcam|c9\d\d|brio/i.test(c.label)});
       if(usb&&usb.deviceId!==stream.getVideoTracks()[0].getSettings().deviceId)return start(usb.deviceId);
     }
-    const cur=stream.getVideoTracks()[0].getSettings().deviceId;
-    $('cam').replaceChildren(...cams.map((c,i)=>new Option(c.label||'Camera '+(i+1),c.deviceId,false,c.deviceId===cur)));
     video.srcObject=stream;await video.play();
-    msg.textContent='';$('shoot').disabled=busy;
-    stream.getVideoTracks()[0].onended=()=>{msg.textContent='Camera disconnected. Plug it in and try again.';$('shoot').disabled=true;$('retry').hidden=false};
+    say('');$('shoot').disabled=busy;
+    stream.getVideoTracks()[0].onended=function(){say('Camera disconnected. Plug it in and try again.');$('shoot').disabled=true;$('retry').hidden=false};
+    if(ev().backs.length)setTimeout(function(){getSeg().catch(function(){})},2500);
   }catch(e){
-    msg.textContent='Camera did not start ('+e.name+'). Check the cable and allow camera access.';$('retry').hidden=false;
+    say('Camera did not start ('+e.name+'). Check the cable and allow camera access.');$('retry').hidden=false;
   }
 }
-
 function grab(){
-  const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
-  const x=c.getContext('2d');
-  if(mirror){x.translate(c.width,0);x.scale(-1,1)}
+  var c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+  var x=c.getContext('2d');
+  if(S.mirror){x.translate(c.width,0);x.scale(-1,1)}
   x.drawImage(video,0,0);return c;
 }
+function applyMirror(){video.classList.toggle('mirror',!!S.mirror)}
 
-function compose(shots){
-  const w=shots[0].width,h=shots[0].height,style=$('frame').value,text=$('caption').value.trim();
-  const pad=style==='none'?0:Math.round(w*.04),foot=text?Math.round(w*.11):0;
-  const c=document.createElement('canvas');
-  c.width=w+pad*2;c.height=shots.length*h+(shots.length+1)*pad+foot;
-  const x=c.getContext('2d');
-  const bg={white:'#fff',pink:'#ff4f87',black:'#111',none:'#111'}[style];
-  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);
-  shots.forEach((s,i)=>x.drawImage(s,pad,pad+i*(h+pad),w,h));
-  if(text){
-    x.fillStyle=style==='white'?'#222':'#fff';x.textAlign='center';x.textBaseline='middle';
-    x.font='700 '+Math.round(foot*.5)+'px -apple-system,system-ui,sans-serif';
-    x.fillText(text,c.width/2,c.height-foot/2,c.width*.92);
+/* ---------- photo processing ---------- */
+function cropCell(shot,w,h){
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  var x=c.getContext('2d'),sr=shot.width/shot.height,tr=w/h,sw,sh,sx,sy;
+  if(sr>tr){sh=shot.height;sw=sh*tr;sx=(shot.width-sw)/2;sy=0}else{sw=shot.width;sh=sw/tr;sx=0;sy=(shot.height-sh)/2}
+  x.drawImage(shot,sx,sy,sw,sh,0,0,w,h);return c;
+}
+var BR={'0':null,'1':[1.12,1.03],'2':[1.22,1.06],'3':[1.35,1.1]};
+function enhance(c){
+  var p=BR[String(S.bright)];if(!p)return;
+  var lut=new Uint8ClampedArray(256);
+  for(var i=0;i<256;i++){var v=Math.pow(i/255,1/p[0]);v=(v-.5)*p[1]+.5;lut[i]=v*255}
+  var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),a=d.data;
+  for(var j=0;j<a.length;j+=4){a[j]=lut[a[j]];a[j+1]=lut[a[j+1]];a[j+2]=lut[a[j+2]]}
+  x.putImageData(d,0,0);
+}
+var segP=null;
+function getSeg(){
+  if(segP)return segP;
+  segP=(async function(){
+    if(!window.SelfieSegmentation)await loadScript(MP+'selfie_segmentation.js');
+    var s=new window.SelfieSegmentation({locateFile:function(f){return MP+f}});
+    s.setOptions({modelSelection:1});
+    await s.initialize();
+    return s;
+  })();
+  segP.catch(function(){segP=null});
+  return segP;
+}
+async function cutout(cell,bg){
+  var s=await getSeg();
+  var mask=await new Promise(function(ok,no){
+    var t=setTimeout(function(){no(new Error('timeout'))},25000);
+    s.onResults(function(r){clearTimeout(t);ok(r.segmentationMask)});
+    s.send({image:cell}).catch(function(e){clearTimeout(t);no(e)});
+  });
+  var w=cell.width,h=cell.height,p=document.createElement('canvas');p.width=w;p.height=h;
+  var x=p.getContext('2d');x.drawImage(mask,0,0,w,h);x.globalCompositeOperation='source-in';x.drawImage(cell,0,0);
+  var o=document.createElement('canvas');o.width=w;o.height=h;
+  var ox=o.getContext('2d');drawCover(ox,bg,0,0,w,h);ox.drawImage(p,0,0);
+  return o;
+}
+function fitLine(x,t,wt,size,maxW,cx,cy){
+  var s=size,fam='Georgia,"Times New Roman",serif';
+  x.font=wt+' '+s+'px '+fam;
+  while(x.measureText(t).width>maxW&&s>20){s-=2;x.font=wt+' '+s+'px '+fam}
+  x.fillText(t,cx,cy);
+}
+function drawBottom(x,e,design,qr){
+  var h=SH-BOTTOM,fr=FRAMES[e.frame]||FRAMES.white;
+  if(design){drawCover(x,design,0,BOTTOM,SW,h);return}
+  x.fillStyle=fr.fg;x.textAlign='center';x.textBaseline='middle';
+  var t=(e.title||'').trim(),d=(e.date||'').trim();
+  /* with a QR code in the bottom corner, keep the text above it and narrow enough to miss it */
+  if(t)fitLine(x,t,'italic 700',96,SW-120,SW/2,BOTTOM+(qr?h*.22:(d?h*.38:h*.5)));
+  if(d)fitLine(x,d,'italic 400',56,qr?600:SW-120,SW/2,BOTTOM+(qr?h*.45:h*.68));
+}
+function drawQR(x,url){
+  var d=document.createElement('div');
+  new window.QRCode(d,{text:url,width:240,height:240,correctLevel:window.QRCode.CorrectLevel.M});
+  var q=d.querySelector('canvas')||d.querySelector('img');if(!q)return false;
+  var bw=264,bh=300,bx=S.qrpos==='left'?30:SW-30-bw,by=SH-30-bh;
+  x.fillStyle='#fff';x.fillRect(bx,by,bw,bh);
+  x.drawImage(q,bx+12,by+12,240,240);
+  x.fillStyle='#222';x.textAlign='center';x.textBaseline='middle';x.font='700 26px -apple-system,system-ui,sans-serif';
+  x.fillText('Scan for photo',bx+bw/2,by+bh-24);
+  return true;
+}
+function pre(){return S.folder?S.folder.replace(/^\/+|\/+$/g,'')+'/':(S.prefix||'')}
+function cloudOK(){return !!(S.cloud&&S.preset)}
+function linkFor(pub){return 'https://res.cloudinary.com/'+encodeURIComponent(S.cloud)+'/image/upload/'+encodeURI(pre()+pub)+'.jpg'}
+async function build(shots,n,bg,link){
+  var e=ev(),cs=cells(n),c=document.createElement('canvas');c.width=SW;c.height=SH;
+  var x=c.getContext('2d'),fr=FRAMES[e.frame]||FRAMES.white,bgFail=false;
+  x.fillStyle=fr.bg;x.fillRect(0,0,SW,SH);
+  for(var i=0;i<n;i++){
+    var cell=cropCell(shots[i],cs[i].w,cs[i].h);
+    enhance(cell);
+    if(bg){try{cell=await cutout(cell,bg)}catch(err){bgFail=true}}
+    x.drawImage(cell,cs[i].x,cs[i].y);
   }
-  return c;
+  var wantQR=!!(link&&S.qr&&window.QRCode);
+  drawBottom(x,e,await getImg(e.design),wantQR);
+  var qrOK=false;
+  if(wantQR){try{qrOK=drawQR(x,link)}catch(err){qrOK=false}}
+  return{canvas:c,bgFail:bgFail,qr:qrOK,data:c.toDataURL('image/jpeg',.92)};
 }
 
+/* ---------- guest screens ---------- */
+function renderIdle(){
+  var n=String(layout);
+  [].forEach.call($('laySel').children,function(b){b.classList.toggle('on',b.dataset.n===n)});
+  var strip=$('bgStrip'),backs=ev().backs;
+  strip.textContent='';strip.hidden=!backs.length;
+  if(!backs.length)return;
+  var none=document.createElement('button');none.textContent='No background';none.className=bgSel===''?'on':'';
+  none.onclick=function(){bgSel='';renderIdle()};strip.appendChild(none);
+  backs.forEach(function(b){
+    var el=document.createElement('button');el.setAttribute('aria-label',b.label||'Background');
+    el.style.backgroundImage='url("'+b.data+'")';el.className=bgSel===b.id?'on':'';
+    el.onclick=function(){bgSel=b.id;renderIdle()};strip.appendChild(el);
+  });
+}
+function goIdle(){
+  state='idle';sess=null;layout=String(S.layout);bgSel='';
+  $('result').hidden=true;video.hidden=false;$('resultUI').hidden=true;$('idleUI').hidden=false;$('share').hidden=true;
+  $('count').textContent='';renderIdle();
+  var c=cells(+layout)[0];setAR(c.w/c.h);
+  try{var pl=video.play();if(pl&&pl.catch)pl.catch(function(){})}catch(e){}
+  $('shoot').disabled=!live();
+}
+$('laySel').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  layout=b.dataset.n;renderIdle();var c=cells(+layout)[0];setAR(c.w/c.h);
+};
 async function shoot(){
-  busy=true;$('shoot').disabled=true;
-  document.querySelector('header').inert=true;
-  const shots=[],n=+$('mode').value;
-  for(let i=0;i<n;i++){
-    for(let s=3;s>0;s--){$('count').textContent=s;await wait(1000)}
-    $('count').textContent='';
-    if(!stream.getVideoTracks()[0]||stream.getVideoTracks()[0].readyState!=='live')break;
-    shots.push(grab());
-    $('flash').animate([{opacity:1},{opacity:0}],350);
-    await wait(700);
-  }
-  busy=false;document.querySelector('header').inert=false;
-  if(shots.length<n)return;
-  const blob=await new Promise(r=>compose(shots).toBlob(r,'image/jpeg',.92));
-  file=new File([blob],'photobooth-'+Date.now()+'.jpg',{type:'image/jpeg'});
-  link=null;URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
-  $('result').src=url;show(true);
-  if(driveUrl){queue.push(file);sendQueue()}
-}
-
-function show(done){
-  $('result').hidden=!done;video.hidden=done;
-  $('save').hidden=$('print').hidden=$('qrbtn').hidden=$('again').hidden=!done;$('shoot').hidden=done;
-  if(!done)$('shoot').disabled=stream?.getVideoTracks()[0]?.readyState!=='live';
-}
-
-$('save').onclick=async()=>{
-  if(navigator.canShare?.({files:[file]})){
-    try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')msg.textContent='Could not save. Press and hold the photo instead.'}
-  }else{const a=document.createElement('a');a.href=url;a.download=file.name;a.click()}
-};
-let link=null;
-const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const cfg={cloud:store.get('cloud'),preset:store.get('preset')};
-function setup(){
-  for(const [k,label] of [['cloud','Cloudinary cloud name'],['preset','Cloudinary UNSIGNED upload preset name']]){
-    const v=prompt(label,cfg[k]);
-    if(v===null)return false;
-    cfg[k]=v.trim();store.set(k,cfg[k]);
-  }
-  link=null;return !!(cfg.cloud&&cfg.preset);
-}
-async function upload(photo){
-  const body=new FormData();body.append('file',photo);body.append('upload_preset',cfg.preset);
-  const res=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(cfg.cloud)+'/image/upload',{method:'POST',body,signal:AbortSignal.timeout(30000)});
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Upload error '+res.status);
-  return data.secure_url;
-}
-$('qrbtn').onclick=async()=>{
-  if(!(cfg.cloud&&cfg.preset)&&!setup())return;
-  $('share').hidden=false;$('qr').replaceChildren();
-  if(!window.QRCode){$('qrtext').textContent='QR tool did not load. Check the internet and reload the page.';return}
-  $('qrtext').textContent='Uploading your photo…';
-  const photo=file;
+  if(busy)return;busy=true;kick();goFull();
+  var n=+layout,cs=cells(n),shots=[],bgData='';
+  state='shooting';$('idleUI').hidden=true;
+  var b=ev().backs.filter(function(x){return x.id===bgSel})[0];
   try{
-    const u=link||await upload(photo);
-    if(photo!==file||$('share').hidden)return;
-    link=u;$('qr').replaceChildren();
-    new QRCode($('qr'),{text:u,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
-    $('qrtext').textContent='Scan with your phone camera to get your photo';
-  }catch(e){$('qrtext').textContent='Could not upload: '+e.message}
-};
-$('close').onclick=()=>{$('share').hidden=true};
-$('setup').onclick=setup;
-$('print').onclick=()=>window.print();
-let driveUrl=store.get('drive'),sending=false;
-const queue=[];
-const note=t=>{$('drive').textContent=t};
-const idle=()=>note(driveUrl?'Photos are saved to the host\'s Google Drive':'');
-async function sendQueue(){
-  if(sending||!driveUrl)return;
-  sending=true;
-  try{
-    while(queue.length){
-      note('Saving to Google Drive… ('+queue.length+' waiting)');
-      const photo=queue[0];
-      const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(photo)});
-      const res=await fetch(driveUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:photo.name,data}),signal:AbortSignal.timeout(60000)});
-      const out=await res.json();
-      if(!out.ok)throw new Error(out.error);
-      queue.shift();
+    var bg=b?await getImg(b.data):null;
+    for(var i=0;i<n;i++){
+      setAR(cs[i].w/cs[i].h);
+      for(var s=+S.countdown||3;s>0;s--){$('count').textContent=s;await wait(1000)}
+      $('count').textContent='';
+      if(!live())break;
+      shots.push(grab());
+      $('flash').animate([{opacity:1},{opacity:0}],350);
+      await wait(700);
     }
-    note('Saved to Google Drive ✓');
-  }catch(e){
-    note(queue.length+' photo(s) not saved to Drive yet. Retrying. Keep this page open.');
+    if(shots.length<n){busy=false;goIdle();return}
+    say(bg?'Adding your background…':'Making your photo…');
+    var id=newId(),pub='pb-'+id,link=cloudOK()?linkFor(pub):'';
+    var out=await build(shots,n,bg,link);
+    say(out.bgFail?'The background could not be added (no internet or slow iPad). Your photo was made without it.':'',out.bgFail?7000:0);
+    if(!out.bgFail)say('');
+    var blob=dataToBlob(out.data);
+    sess={id:id,pub:pub,link:link,blob:blob,url:URL.createObjectURL(blob),prints:0,uploaded:false};
+    $('printimg').src=sess.url;
+    showResult();
+    await idb.set('pending',id,{id:id,name:'photobooth-'+id+'.jpg',pub:pub,data:out.data,cdone:!cloudOK(),ddone:!S.drive});
+    sendQueue();
+  }catch(err){
+    say('Something went wrong. Please try again.',5000);goIdle();
   }
-  sending=false;
+  busy=false;
 }
-setInterval(()=>{if(queue.length)sendQueue()},20000);
-addEventListener('beforeunload',e=>{if(queue.length)e.preventDefault()});
-$('drivesetup').onclick=()=>{
-  const v=prompt('Google Apps Script web app link (ends in /exec). Leave empty to turn off.',driveUrl);
-  if(v===null)return;
-  const u=v.trim();
-  if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){alert('That link should start with https://script.google.com/ and end in /exec');return}
-  driveUrl=u;store.set('drive',u);idle();sendQueue();
-};
-idle();
+function showResult(){
+  state='result';video.hidden=true;$('result').src=sess.url;$('result').hidden=false;
+  $('idleUI').hidden=true;$('resultUI').hidden=false;setAR(SW/SH);updatePrintBtn();kick();
+}
 $('shoot').onclick=shoot;
-$('again').onclick=()=>{msg.textContent='';show(false);video.play()};
-$('retry').onclick=()=>start();
-$('cam').onchange=e=>{show(false);start(e.target.value)};
-$('mirror').onclick=()=>{mirror=!mirror;video.classList.toggle('mirror',mirror);$('mirror').textContent='Mirror: '+(mirror?'on':'off')};
-start();
+$('again').onclick=function(){goIdle()};
+$('retry').onclick=function(){start()};
+
+/* ---------- printing ---------- */
+var printLock=0;
+function updatePrintBtn(){
+  var b=$('print');if(!sess){return}
+  var left=Math.ceil((printLock-Date.now())/1000),limit=S.maxprints>0&&sess.prints>=S.maxprints;
+  if(left>0){b.textContent='Printing… '+left+'s';b.disabled=true}
+  else if(limit){b.textContent='Printed';b.disabled=true}
+  else{b.textContent=sess.prints?'Print another':'Print';b.disabled=false}
+}
+setInterval(function(){if(state==='result')updatePrintBtn()},1000);
+$('print').onclick=async function(){
+  if(!sess||Date.now()<printLock)return;
+  if(S.maxprints>0&&sess.prints>=S.maxprints)return;
+  sess.prints++;printLock=Date.now()+(+S.cooldown||0)*1000;updatePrintBtn();kick();
+  if(S.printurl){
+    try{
+      var r=await fetch(S.printurl,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:sess.blob,signal:tmo(20000)});
+      if(!r.ok)throw new Error('status '+r.status);
+      say('Sent to the printer',4000);return;
+    }catch(e){say('The print helper did not answer. Opening the normal print window.',5000)}
+  }
+  window.print();
+};
+
+/* ---------- QR on screen ---------- */
+$('qrbtn').onclick=function(){
+  if(!sess||!sess.link){say('QR code is not set up. Ask the host.',4000);return}
+  $('share').hidden=false;$('qr').textContent='';
+  if(!window.QRCode){$('qrtext').textContent='QR tool did not load. Check the internet and reload the page.';return}
+  new window.QRCode($('qr'),{text:sess.link,width:260,height:260,correctLevel:window.QRCode.CorrectLevel.M});
+  $('qrtext').textContent=sess.uploaded?'Scan with your phone camera to get your photo':'Scan with your phone camera. If it does not open yet, wait a minute: your photo is still uploading.';
+  kick();
+};
+$('close').onclick=function(){$('share').hidden=true;kick()};
+
+/* ---------- uploads (kept on the iPad until they succeed) ---------- */
+var sending=false,lastErr='';
+async function upCloud(r){
+  var body=new FormData();
+  body.append('file',dataToBlob(r.data),r.name);body.append('upload_preset',S.preset);body.append('public_id',r.pub);
+  if(S.folder)body.append('folder',S.folder);
+  var res=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(S.cloud)+'/image/upload',{method:'POST',body:body,signal:tmo(45000)});
+  var data=await res.json().catch(function(){return{}});
+  if(!res.ok||!data.secure_url)throw new Error((data.error&&data.error.message)||('Upload error '+res.status));
+  return data;
+}
+async function upDrive(r){
+  var res=await fetch(S.drive,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:r.name,data:r.data.split(',')[1]}),signal:tmo(60000)});
+  var out=await res.json();
+  if(!out.ok)throw new Error(out.error||'Drive error');
+}
+async function sendQueue(){
+  if(sending)return;sending=true;
+  try{
+    var list=await idb.all('pending');
+    for(var i=0;i<list.length;i++){
+      var r=list[i];
+      try{
+        if(!r.cdone&&cloudOK()){await upCloud(r);r.cdone=true;await idb.set('pending',r.id,r)}else if(!r.cdone){r.cdone=true}
+        if(!r.ddone&&S.drive){await upDrive(r);r.ddone=true;await idb.set('pending',r.id,r)}else if(!r.ddone){r.ddone=true}
+        await idb.del('pending',r.id);
+        if(sess&&sess.id===r.id)sess.uploaded=true;
+        lastErr='';
+      }catch(e){lastErr=e.message||String(e)}
+    }
+  }catch(e){}
+  sending=false;updateStatus();
+}
+async function updateStatus(){
+  var list=await idb.all('pending'),n=list.length;
+  $('status').textContent=n?(n+' photo'+(n>1?'s':'')+' waiting to upload'):'';
+  return n;
+}
+setInterval(sendQueue,20000);
+addEventListener('online',sendQueue);
+
+/* ---------- idle reset, full screen, screen wake ---------- */
+function kick(){lastTouch=Date.now()}
+['touchstart','mousedown','keydown'].forEach(function(t){document.addEventListener(t,kick,true)});
+setInterval(function(){
+  if(!$('admin').hidden||!$('pinbox').hidden)return;
+  if((state==='result'||(!$('share').hidden))&&Date.now()-lastTouch>(+S.reset||45)*1000)goIdle();
+},1000);
+function isStandalone(){return !!navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches}
+function inFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function goFull(){
+  if(isStandalone()||inFull())return;
+  var el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;
+  try{if(f){var p=f.call(el);if(p&&p.catch)p.catch(function(){})}}catch(e){}
+}
+var wl=null;
+async function keepAwake(){try{if(navigator.wakeLock&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){keepAwake();if(!live()&&state==='idle')start()}
+});
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
+document.addEventListener('contextmenu',function(e){if(!e.target.closest||!e.target.closest('input,select,textarea'))e.preventDefault()});
+
+/* ---------- hidden settings menu ---------- */
+var holdT=0;
+function holdStart(){clearTimeout(holdT);holdT=setTimeout(openAdmin,1200)}
+function holdStop(){clearTimeout(holdT)}
+['touchstart','mousedown'].forEach(function(t){$('hot').addEventListener(t,holdStart)});
+['touchend','touchcancel','mouseup','mouseleave'].forEach(function(t){$('hot').addEventListener(t,holdStop)});
+var pinCb=null;
+function pinAsk(text,cb){$('pintext').textContent=text;$('pininput').value='';pinCb=cb;$('pinbox').hidden=false;setTimeout(function(){$('pininput').focus()},50)}
+$('pinok').onclick=function(){var v=$('pininput').value,cb=pinCb;$('pinbox').hidden=true;pinCb=null;if(cb)cb(v)};
+$('pincancel').onclick=function(){$('pinbox').hidden=true;pinCb=null};
+$('pininput').onkeydown=function(e){if(e.key==='Enter')$('pinok').click()};
+function openAdmin(){
+  if(busy||state==='shooting')return;
+  if(!S.pin){
+    pinAsk('Set a 4-digit PIN for the settings menu',function(v){
+      if(/^\d{4}$/.test(v)){S.pin=v;save();showAdmin()}else say('The PIN must be 4 digits.',3000);
+    });
+  }else{
+    pinAsk('Enter PIN',function(v){if(v===S.pin)showAdmin();else say('Wrong PIN.',3000)});
+  }
+}
+$('a_pin').onclick=function(){
+  pinAsk('Enter a new 4-digit PIN',function(v){if(/^\d{4}$/.test(v)){S.pin=v;save();$('a_testout').textContent='PIN changed.'}else $('a_testout').textContent='PIN must be 4 digits. Not changed.'});
+};
+async function fillCams(){
+  var sel=$('a_cam');sel.textContent='';
+  try{
+    var cams=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='videoinput'});
+    var auto=new Option('Automatic','',false,!S.cam);sel.appendChild(auto);
+    cams.forEach(function(c,i){sel.appendChild(new Option(c.label||('Camera '+(i+1)),c.deviceId,false,c.deviceId===S.cam))});
+  }catch(e){sel.appendChild(new Option('Automatic',''))}
+}
+function renderEvents(){
+  var sel=$('a_event');sel.textContent='';
+  events.forEach(function(e){sel.appendChild(new Option(e.name,e.id,false,e.id===S.event))});
+}
+function renderDesign(){
+  var e=ev(),box=$('a_dprev');box.textContent='';
+  if(e.design){var i=new Image();i.src=e.design;box.appendChild(i)}
+  $('a_ddel').hidden=!e.design;
+}
+function renderBgs(){
+  var box=$('a_bgs');box.textContent='';
+  ev().backs.forEach(function(b){
+    var r=document.createElement('div');r.className='bgrow';
+    var i=new Image();i.src=b.data;
+    var t=document.createElement('input');t.value=b.label||'';t.maxLength=30;
+    t.onchange=function(){b.label=t.value;saveEvents()};
+    var d=document.createElement('button');d.textContent='Delete';
+    d.onclick=function(){var e=ev();e.backs=e.backs.filter(function(x){return x!==b});saveEvents();renderBgs()};
+    r.appendChild(i);r.appendChild(t);r.appendChild(d);box.appendChild(r);
+  });
+}
+function fillAdmin(){
+  document.querySelectorAll('[data-k]').forEach(function(el){
+    var v=S[el.dataset.k];
+    if(el.type==='checkbox')el.checked=!!v;else el.value=(v===undefined||v===null)?'':String(v);
+  });
+  var e=ev();
+  document.querySelectorAll('[data-e]').forEach(function(el){el.value=e[el.dataset.e]||''});
+  renderEvents();renderDesign();renderBgs();fillCams();
+  $('a_state').textContent='Full screen: '+((isStandalone()||inFull())?'on':'off. Add the page to the Home Screen (Share button, Add to Home Screen) and open it from that icon.')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' Offline files: ready to cache.':' Offline files: reload the page once.');
+}
+function showAdmin(){fillAdmin();$('a_testout').textContent='';$('a_prepout').textContent='';$('admin').hidden=false;updateStatus()}
+$('a_close').onclick=function(){
+  $('admin').hidden=true;
+  var c=cells(+S.layout)[0];layout=String(S.layout);renderIdle();if(state==='idle')setAR(c.w/c.h);
+  applyMirror();kick();
+  if(ev().backs.length)getSeg().catch(function(){});
+};
+document.querySelectorAll('[data-k]').forEach(function(el){
+  var h=function(){
+    var k=el.dataset.k,v=el.type==='checkbox'?el.checked:el.value;
+    if(el.type==='number')v=+v;
+    if(k==='drive'&&v&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v.trim())){$('a_testout').textContent='The Google Drive link should start with https://script.google.com/ and end in /exec';return}
+    if(typeof v==='string')v=v.trim();
+    S[k]=v;if(k==='cloud'||k==='preset')S.prefix='';
+    save();if(k==='mirror')applyMirror();if(k==='drive'||k==='cloud'||k==='preset')sendQueue();
+  };
+  el.onchange=h;if(el.type==='text'||!el.type)el.oninput=h;
+});
+document.querySelectorAll('[data-e]').forEach(function(el){
+  var h=function(){ev()[el.dataset.e]=el.value;saveEvents()};
+  el.onchange=h;if(el.tagName==='INPUT')el.oninput=h;
+});
+$('a_event').onchange=function(){S.event=this.value;save();fillAdmin();bgSel='';renderIdle()};
+$('a_new').onclick=function(){var n=prompt('Name for the new event (for example Birthday)');if(!n)return;var e=newEvent(n.trim().slice(0,30));events.push(e);S.event=e.id;save();saveEvents();fillAdmin();renderIdle()};
+$('a_ren').onclick=function(){var n=prompt('New name',ev().name);if(!n)return;ev().name=n.trim().slice(0,30);saveEvents();renderEvents()};
+$('a_del').onclick=function(){
+  if(events.length<2){$('a_testout').textContent='You need at least one event.';return}
+  if(!confirm('Delete the event "'+ev().name+'" with its design and backgrounds?'))return;
+  events=events.filter(function(e){return e!==ev()});S.event=events[0].id;save();saveEvents();fillAdmin();renderIdle();
+};
+$('a_design').onchange=async function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  try{ev().design=await shrink(f,1200,.88,f.type==='image/png'?'image/png':'image/jpeg');await saveEvents();renderDesign()}
+  catch(e){$('a_testout').textContent='That image could not be read.'}
+};
+$('a_ddel').onclick=function(){ev().design='';saveEvents();renderDesign()};
+$('a_bgadd').onchange=async function(){
+  var files=[].slice.call(this.files);this.value='';var e=ev();
+  for(var i=0;i<files.length;i++){
+    if(e.backs.length>=8){$('a_testout').textContent='Up to 8 backgrounds per event.';break}
+    try{e.backs.push({id:'b'+newId(),label:files[i].name.replace(/\.[^.]+$/,'').slice(0,30),data:await shrink(files[i],1280,.85,'image/jpeg')})}catch(err){}
+  }
+  await saveEvents();renderBgs();
+};
+$('a_cam').onchange=function(){S.cam=this.value;save();start(this.value||undefined)};
+$('a_retry').onclick=async function(){$('a_testout').textContent='Uploading…';await sendQueue();var n=await updateStatus();$('a_testout').textContent=n?(n+' still waiting. '+(lastErr?'Last problem: '+lastErr:'')):'All photos uploaded.'};
+$('a_test').onclick=async function(){
+  var out=$('a_testout');
+  if(!cloudOK()){out.textContent='Enter the Cloudinary cloud name and preset first.';return}
+  out.textContent='Testing…';
+  try{
+    var c=document.createElement('canvas');c.width=c.height=8;c.getContext('2d').fillRect(0,0,8,8);
+    var pub='pb-test-'+newId(),d=await upCloud({name:'test.jpg',pub:pub,data:c.toDataURL('image/jpeg')});
+    var want=pre()+pub;
+    if(d.public_id===want){out.textContent='Upload works and QR links will match.'}
+    else{
+      var k=d.public_id.lastIndexOf(pub);
+      if(k>=0&&!S.folder){S.prefix=d.public_id.slice(0,k);save();out.textContent='Upload works. Photos are stored under "'+S.prefix+'", and QR links were adjusted to match.'}
+      else out.textContent='Upload works, but the QR link would not match ('+d.public_id+'). Check the Cloudinary folder setting.';
+    }
+  }catch(e){out.textContent='Upload failed: '+(e.message||e)}
+};
+$('a_full').onclick=function(){goFull();$('a_state').textContent=isStandalone()?'Already running full screen.':'If nothing changed, add the page to the Home Screen and open it from that icon.'};
+$('a_prep').onclick=async function(){
+  var out=$('a_prepout');
+  if(!(navigator.serviceWorker&&navigator.serviceWorker.controller)){out.textContent='Reload the page once while online, then press this again.';return}
+  out.textContent='Downloading… this can take a minute.';
+  try{
+    await fetch(QRSRC,{mode:'cors'});
+    await getSeg();
+    out.textContent='Ready. The page, the QR tool'+' and the background cutout now work without internet.';
+  }catch(e){out.textContent='Could not finish: '+(e.message||e)+'. Check the internet and try again.'}
+};
+
+/* ---------- go ---------- */
+(async function(){
+  await loadEvents();
+  applyMirror();
+  if('serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+  keepAwake();
+  goIdle();
+  start();
+  updateStatus();sendQueue();
+})();
+})();
 </script>
 </body>
 </html>
