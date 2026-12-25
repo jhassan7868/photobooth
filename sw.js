@@ -1,5 +1,5 @@
 /* Keeps the booth page and its helper libraries on the iPad so it still opens without internet. */
-var CACHE = 'photobooth-v2';
+var CACHE = 'photobooth-v3';
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();

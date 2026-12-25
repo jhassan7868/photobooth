@@ -34,6 +34,7 @@ main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
 .row>*{margin:4px 6px}
 button,select,input{font:inherit;border-radius:12px;border:1px solid #4a3d63;background:#2a2138;color:#fff;padding:10px 14px;max-width:100%}
 button{cursor:pointer}
+button.icon{width:64px;height:64px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 button:disabled{opacity:.4}
 .big{background:#ff4f87;border:0;font-size:24px;font-weight:700;padding:16px 44px;border-radius:50px}
 .big.alt{background:#6a4fd8}
@@ -105,7 +106,7 @@ body>#printsheet{display:block!important;width:4in;height:6in}
       <button class="big" id="print">Print</button>
       <button class="big alt" id="qrbtn">Get it on my phone</button>
     </div>
-    <div class="row"><button id="again">New photo</button></div>
+    <div class="row"><button id="again" class="icon" aria-label="New photo" title="New photo"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/><path d="M19 1.5v4M17 3.5h4" stroke-width="1.8"/></svg></button></div>
   </section>
 </div>
 
@@ -589,8 +590,10 @@ async function upCloud(r){
 }
 async function upDrive(r){
   var res=await fetch(S.drive,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:r.name,data:r.data.split(',')[1]}),signal:tmo(60000)});
-  var out=await res.json();
-  if(!out.ok)throw new Error(out.error||'Drive error');
+  var txt=await res.text(),out=null;
+  try{out=JSON.parse(txt)}catch(e){}
+  if(!out){throw new Error(/<html|<!doctype/i.test(txt)?'Google returned a web page, not a reply. In Apps Script use Deploy > Manage deployments > Edit, set Who has access to Anyone, and deploy a New version.':'Unexpected reply from Google Drive link')}
+  if(!out.ok)throw new Error('Drive: '+(out.error||'script error'));
 }
 async function sendQueue(){
   if(sending)return;sending=true;
@@ -599,8 +602,14 @@ async function sendQueue(){
     for(var i=0;i<list.length;i++){
       var r=list[i];
       try{
-        if(!r.cdone&&cloudOK()){await upCloud(r);r.cdone=true;await idb.set('pending',r.id,r)}else if(!r.cdone){r.cdone=true}
-        if(!r.ddone&&S.drive){await upDrive(r);r.ddone=true;await idb.set('pending',r.id,r)}else if(!r.ddone){r.ddone=true}
+        var bad='';
+        if(!r.cdone){
+          if(cloudOK()){try{await upCloud(r);r.cdone=true;await idb.set('pending',r.id,r)}catch(e){bad=e.message||String(e)}}else r.cdone=true;
+        }
+        if(!r.ddone){
+          if(S.drive){try{await upDrive(r);r.ddone=true;await idb.set('pending',r.id,r)}catch(e){bad=(e&&e.name==='TypeError')?'Could not reach Google Drive link (check internet and that access is set to Anyone)':(e.message||String(e))}}else r.ddone=true;
+        }
+        if(bad)throw new Error(bad);
         await idb.del('pending',r.id);
         if(sess&&sess.id===r.id)sess.uploaded=true;
         lastErr='';
@@ -751,19 +760,26 @@ $('a_cam').onchange=function(){S.cam=this.value;save();start(this.value||undefin
 $('a_retry').onclick=async function(){$('a_testout').textContent='Uploading…';await sendQueue();var n=await updateStatus();$('a_testout').textContent=n?(n+' still waiting. '+(lastErr?'Last problem: '+lastErr:'')):'All photos uploaded.'};
 $('a_test').onclick=async function(){
   var out=$('a_testout');
-  if(!cloudOK()){out.textContent='Enter the Cloudinary cloud name and preset first.';return}
-  out.textContent='Testing…';
+  var dmsg='';
+  if(S.drive){
+    out.textContent='Testing Google Drive…';
+    try{var c0=document.createElement('canvas');c0.width=c0.height=8;c0.getContext('2d').fillRect(0,0,8,8);
+      await upDrive({name:'booth-test-'+newId()+'.jpg',data:c0.toDataURL('image/jpeg')});dmsg='Google Drive works (a small test file was saved). '}
+    catch(e){dmsg='Google Drive failed: '+((e&&e.name==='TypeError')?'could not reach the link (check internet and that access is set to Anyone)':(e.message||e))+' '}
+  }
+  if(!cloudOK()){out.textContent=dmsg+'Enter the Cloudinary cloud name and preset to test the QR link.';return}
+  out.textContent=dmsg+'Testing QR link…';
   try{
     var c=document.createElement('canvas');c.width=c.height=8;c.getContext('2d').fillRect(0,0,8,8);
     var pub='pb-test-'+newId(),d=await upCloud({name:'test.jpg',pub:pub,data:c.toDataURL('image/jpeg')});
     var want=pre()+pub;
-    if(d.public_id===want){out.textContent='Upload works and QR links will match.'}
+    if(d.public_id===want){out.textContent=dmsg+'Upload works and QR links will match.'}
     else{
       var k=d.public_id.lastIndexOf(pub);
-      if(k>=0&&!S.folder){S.prefix=d.public_id.slice(0,k);save();out.textContent='Upload works. Photos are stored under "'+S.prefix+'", and QR links were adjusted to match.'}
-      else out.textContent='Upload works, but the QR link would not match ('+d.public_id+'). Check the Cloudinary folder setting.';
+      if(k>=0&&!S.folder){S.prefix=d.public_id.slice(0,k);save();out.textContent=dmsg+'Upload works. Photos are stored under "'+S.prefix+'", and QR links were adjusted to match.'}
+      else out.textContent=dmsg+'Upload works, but the QR link would not match ('+d.public_id+'). Check the Cloudinary folder setting.';
     }
-  }catch(e){out.textContent='Upload failed: '+(e.message||e)}
+  }catch(e){out.textContent=dmsg+'Upload failed: '+(e.message||e)}
 };
 $('a_full').onclick=function(){goFull();$('a_state').textContent=isStandalone()?'Already running full screen.':'If nothing changed, add the page to the Home Screen and open it from that icon.'};
 $('a_prep').onclick=async function(){
